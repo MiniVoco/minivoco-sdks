@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MiniVoco softphone</title>
+  <style>
+    :root { --ink: #0f1b2d; --muted: #5b6b80; --line: #d9e1ea; --action: #0f6f80; --danger: #b42318; --bg: #f6f8fa; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--bg); display: grid; place-items: center; min-height: 100vh; padding: 16px; }
+    main { width: 100%; max-width: 340px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    #status { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+    input { width: 100%; font: 22px/1 ui-monospace, monospace; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+    .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    button { font: inherit; padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+    button:disabled { opacity: .45; cursor: default; }
+    .row { display: flex; gap: 8px; }
+    .row button { flex: 1; }
+    #call { background: var(--action); color: #fff; border-color: var(--action); }
+    #hangup { background: var(--danger); color: #fff; border-color: var(--danger); }
+    #incoming { display: none; margin-top: 12px; padding: 12px; border: 1px solid var(--action); border-radius: 8px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>MiniVoco softphone</h1>
+  <p id="status">Signing in…</p>
+  <input id="number" placeholder="+37060000000" aria-label="Number to call" inputmode="tel">
+  <div class="pad" id="pad"></div>
+  <div class="row">
+    <button id="call" disabled>Call</button>
+    <button id="mute" disabled>Mute</button>
+    <button id="hangup" disabled>Hang up</button>
+  </div>
+  <div id="incoming"><p>Incoming call from <b id="from"></b></p><div class="row"><button id="answer">Answer</button><button id="reject">Reject</button></div></div>
+</main>
+<script type="module">
+  // JsSIP's npm package has no browser bundle; esm.sh builds one.
+  import JsSIP from 'https://esm.sh/jssip@3.10.1?bundle'
+  import { MiniVocoPhone } from './minivoco-webrtc.js'
+  const $ = (id) => document.getElementById(id)
+  const identity = new URLSearchParams(location.search).get('identity') || 'demo-user'
+  const status = (text) => ($('status').textContent = text)
+  let call = null
+
+  const phone = new MiniVocoPhone({
+    jssip: JsSIP,
+    fetchToken: () => fetch('/token?identity=' + encodeURIComponent(identity), { method: 'POST' }).then((r) => r.json()),
+  })
+  window.phone = phone // for tests
+
+  function track(c) {
+    call = c
+    window.lastCall = c
+    $('hangup').disabled = $('mute').disabled = false
+    $('call').disabled = true
+    c.on('ringing', () => status('Ringing…'))
+    c.on('answered', () => status('In call with ' + (c.remote || 'caller')))
+    const done = (why) => {
+      status(`Call ended (${why}). Signed in as ${identity}.`)
+      call = null
+      $('hangup').disabled = $('mute').disabled = true
+      $('call').disabled = false
+      $('incoming').style.display = 'none'
+    }
+    c.on('ended', done)
+    c.on('failed', done)
+  }
+
+  for (const k of ['1','2','3','4','5','6','7','8','9','*','0','#']) {
+    const b = document.createElement('button')
+    b.textContent = k
+    b.onclick = () => (call ? call.sendDigits(k) : ($('number').value += k))
+    $('pad').appendChild(b)
+  }
+  $('call').onclick = () => { status('Calling…'); track(phone.call($('number').value.trim())) }
+  $('hangup').onclick = () => call?.hangup()
+  $('mute').onclick = () => { if (!call) return; call.isMuted ? call.unmute() : call.mute(); $('mute').textContent = call.isMuted ? 'Unmute' : 'Mute' }
+  phone.on('incoming', (c) => {
+    $('from').textContent = c.remote || 'unknown'
+    $('incoming').style.display = 'block'
+    $('answer').onclick = () => { c.answer(); $('incoming').style.display = 'none'; track(c) }
+    $('reject').onclick = () => { c.hangup(); $('incoming').style.display = 'none' }
+  })
+  phone.on('error', (e) => status(e.message))
+  phone.start().then(() => { status(`Signed in as ${identity}. Dial client:${identity} to ring this page.`); $('call').disabled = false }, (e) => status(e.message))
+</script>
+</body>
+</html>

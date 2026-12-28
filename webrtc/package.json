@@ -1,0 +1,41 @@
+{
+  "name": "@minivoco/webrtc",
+  "version": "1.0.0",
+  "description": "Make and take MiniVoco calls in the browser.",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "peerDependencies": {
+    "jssip": "^3.10.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/"
+  },
+  "homepage": "https://doc.minivoco.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/minivoco/minivoco-sdks.git",
+    "directory": "webrtc"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "minivoco",
+    "voice",
+    "sip",
+    "telephony",
+    "webrtc"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  }
+}

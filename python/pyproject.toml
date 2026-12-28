@@ -1,0 +1,19 @@
+[project]
+name = "minivoco"
+version = "1.0.0"
+description = "MiniVoco API client"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+keywords = ["minivoco", "voice", "sip", "telephony"]
+
+[project.urls]
+Homepage = "https://doc.minivoco.com"
+Source = "https://github.com/minivoco/minivoco-sdks"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["minivoco"]
